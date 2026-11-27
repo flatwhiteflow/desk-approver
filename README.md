@@ -10,6 +10,22 @@ It was built in one evening with [Claude Code](https://claude.com/claude-code) o
 
 <!-- PHOTO: the board on a desk -->
 
+## What it looks like
+
+Renders of the screens (the device draws the same layouts at 480 × 480):
+
+![Sessions list, a session's detail, and an approval request](docs/media/agents.png)
+
+![The analog clock and calendar faces](docs/media/faces.png)
+
+![Now playing, in the blurred and glass styles](docs/media/music.png)
+
+The picture face takes a 16:9 "card" and lays it out again for the square screen, without cropping:
+
+![Three daily pictures re-laid for the square screen](docs/media/daily-picture.webp)
+
+Sources for the renders are in [`docs/media/src`](docs/media/src) (open in a browser, or regenerate with headless Chrome).
+
 ## Hardware
 
 **Guition ESP32-S3-4848S040** (often sold as "ESP32-4848S040" or "86 box 4 inch"):

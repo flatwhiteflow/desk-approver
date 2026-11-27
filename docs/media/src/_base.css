@@ -1,0 +1,8 @@
+@font-face{font-family:Geist;src:url(../../../firmware/assets/fonts/Geist-Regular.ttf)}
+@font-face{font-family:Geist;font-weight:500;src:url(../../../firmware/assets/fonts/Geist-Medium.ttf)}
+@font-face{font-family:GeistMono;src:url(../../../firmware/assets/fonts/GeistMono-Regular.ttf)}
+:root{--font-sans:Geist,system-ui,sans-serif;--font-mono:GeistMono,ui-monospace,monospace;--text-secondary:#6E6A63}
+html,body{margin:0;background:#F4F1EA}
+body{padding:28px 20px 20px;font-family:var(--font-sans)}
+.row{display:flex;gap:28px;justify-content:center;align-items:flex-start}
+.cap{font-size:13px;color:var(--text-secondary);text-align:center;margin:10px 0 0}

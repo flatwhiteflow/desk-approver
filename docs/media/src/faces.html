@@ -1,0 +1,37 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link rel="stylesheet" href="_base.css">
+</head><body><div class="row">
+<div>
+<svg width="320" height="320" viewBox="0 0 320 320" style="border-radius:18px;border:6px solid #1F2329;background:#0B0D10;box-sizing:content-box">
+<circle cx="160" cy="160" r="150" fill="#111316"/>
+<g id="ticks"></g>
+<g font-family="Geist" font-weight="500" font-size="19" fill="#E8EAED" text-anchor="middle" dominant-baseline="central" id="nums"></g>
+<line x1="160" y1="160" x2="104" y2="122" stroke="#F4F4F2" stroke-width="9" stroke-linecap="round"/>
+<line x1="160" y1="160" x2="246" y2="112" stroke="#F4F4F2" stroke-width="6" stroke-linecap="round"/>
+<line x1="160" y1="160" x2="104" y2="262" stroke="#F5B800" stroke-width="2" stroke-linecap="round"/>
+<line x1="160" y1="160" x2="171" y2="141" stroke="#F5B800" stroke-width="2" stroke-linecap="round"/>
+<circle cx="160" cy="160" r="8" fill="#F5B800"/>
+<circle cx="160" cy="160" r="3" fill="#C99400"/>
+<circle cx="303" cy="17" r="4" fill="#2EA043"/>
+</svg>
+<p class="cap">Clock (green dot: agents running)</p>
+</div>
+<div>
+<div style="width:320px;height:320px;border-radius:18px;border:6px solid #1F2329;background:#F2F1EC;position:relative;overflow:hidden;box-sizing:content-box">
+<div style="position:absolute;left:0;right:0;top:56px;text-align:center;font-size:150px;line-height:1;color:#E8553F;opacity:.85;font-weight:500">27</div>
+<div style="position:absolute;left:16px;top:13px;font-size:16px;font-weight:500;color:#D9442E">November 2026</div>
+<div style="position:absolute;right:16px;top:13px;font-size:16px;font-weight:500;color:#D9442E">9:41</div>
+<div id="cal" style="position:absolute;left:11px;right:11px;top:44px;display:grid;grid-template-columns:repeat(7,1fr);row-gap:9px;text-align:center;font-size:14px;font-weight:500;color:#1F4FD1"></div>
+</div>
+<p class="cap">Calendar</p>
+</div>
+</div>
+<script>
+const t=document.getElementById('ticks');let s='';
+for(let i=0;i<60;i++){const a=i*Math.PI/30,o=i%5?140:142,n=i%5?134:128,w=i%5?1:1.6;s+=`<line x1="${160+o*Math.sin(a)}" y1="${160-o*Math.cos(a)}" x2="${160+n*Math.sin(a)}" y2="${160-n*Math.cos(a)}" stroke="#CFD3D8" stroke-width="${w}"/>`}
+t.innerHTML=s;let m='';for(let h=1;h<=12;h++){const a=h*Math.PI/6;m+=`<text x="${160+112*Math.sin(a)}" y="${160-112*Math.cos(a)}">${h}</text>`}document.getElementById('nums').innerHTML=m;
+const c=document.getElementById('cal');let g='';['S','M','T','W','T','F','S'].forEach(d=>g+=`<div style="font-size:12px">${d}</div>`);
+// November 2026 starts on a Sunday; show 5 weeks (1–30, then 1–5 December)
+const days=[];for(let d=1;d<=30;d++)days.push([d,1]);for(let d=1;d<=5;d++)days.push([d,0]);
+days.forEach(([d,cur])=>{const today=cur&&d===27;g+=`<div style="${cur?'':'opacity:.35;'}"><span style="display:inline-block;width:27px;line-height:27px;border-radius:50%;${today?'background:#1F4FD1;color:#fff':''}">${d}</span></div>`});c.innerHTML=g;
+</script></body></html>
