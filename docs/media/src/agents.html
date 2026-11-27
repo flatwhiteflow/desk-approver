@@ -17,9 +17,9 @@
 <span style="font-size:17px;font-weight:500">Sessions</span>
 <span style="display:flex;align-items:center;gap:8px;font-size:11px" class="dim"><span style="background:#D29922;color:#2B1D03;border-radius:9px;padding:1px 7px;font-weight:500">1 waiting</span><span class="dot" style="background:#2EA043"></span></span>
 </div>
-<div class="r"><div class="lg cl"><i class="ti ti-asterisk" style="font-size:17px"></i></div><div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:500">lumen-webos</div><div class="dim" style="font-size:11px">Bash · npm test</div></div><span style="font-size:11px;color:#2EA043">running</span><i class="ti ti-chevron-right dim" style="font-size:14px"></i></div>
-<div class="r"><div class="lg oc"><i></i></div><div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:500">stocktaper</div><div class="dim" style="font-size:11px">wants shell · git push</div></div><span style="font-size:11px;color:#D29922">waiting</span><i class="ti ti-chevron-right dim" style="font-size:14px"></i></div>
-<div class="r"><div class="lg cl"><i class="ti ti-asterisk" style="font-size:17px"></i></div><div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:500">esp</div><div class="dim" style="font-size:11px">Finished · 2 min ago</div></div><span style="font-size:11px" class="dim">done</span><i class="ti ti-chevron-right dim" style="font-size:14px"></i></div>
+<div class="r"><div class="lg cl"><i class="ti ti-asterisk" style="font-size:17px"></i></div><div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:500">weather-app</div><div class="dim" style="font-size:11px">Bash · npm run build</div></div><span style="font-size:11px;color:#2EA043">running</span><i class="ti ti-chevron-right dim" style="font-size:14px"></i></div>
+<div class="r"><div class="lg oc"><i></i></div><div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:500">recipe-site</div><div class="dim" style="font-size:11px">wants shell · git push</div></div><span style="font-size:11px;color:#D29922">waiting</span><i class="ti ti-chevron-right dim" style="font-size:14px"></i></div>
+<div class="r"><div class="lg cl"><i class="ti ti-asterisk" style="font-size:17px"></i></div><div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:500">dotfiles</div><div class="dim" style="font-size:11px">Finished · 2 min ago</div></div><span style="font-size:11px" class="dim">done</span><i class="ti ti-chevron-right dim" style="font-size:14px"></i></div>
 </div>
 <p class="cap">Sessions</p>
 </div>
@@ -27,15 +27,15 @@
 <div class="dev">
 <div style="display:flex;align-items:center;gap:10px;padding:12px 14px">
 <i class="ti ti-chevron-left dim" style="font-size:18px"></i><div class="lg cl"><i class="ti ti-asterisk" style="font-size:17px"></i></div>
-<div style="flex:1"><div style="font-size:14px;font-weight:500">lumen-webos</div><div style="font-size:11px;color:#2EA043">running · 4 min ago</div></div>
+<div style="flex:1"><div style="font-size:14px;font-weight:500">weather-app</div><div style="font-size:11px;color:#2EA043">running · 4 min ago</div></div>
 </div>
-<div style="margin:0 14px;padding:9px 11px;background:#161A20;border-radius:10px;font-size:12px;line-height:1.45"><span class="dim" style="font-size:10px;display:block">You asked</span>Fix the failing auth tests and rerun the suite</div>
+<div style="margin:0 14px;padding:9px 11px;background:#161A20;border-radius:10px;font-size:12px;line-height:1.45"><span class="dim" style="font-size:10px;display:block">You asked</span>Add a 5-day forecast to the home screen</div>
 <div style="padding:10px 14px 0;font-size:11.5px;line-height:1.9">
-<div><span class="dim" style="font-family:var(--font-mono)">21:14</span>&nbsp; Read · src/auth/session.ts</div>
-<div><span class="dim" style="font-family:var(--font-mono)">21:14</span>&nbsp; Edit · src/auth/session.ts</div>
-<div><span class="dim" style="font-family:var(--font-mono)">21:15</span>&nbsp; Bash · npm test</div>
+<div><span class="dim" style="font-family:var(--font-mono)">21:14</span>&nbsp; Read · src/api/forecast.ts</div>
+<div><span class="dim" style="font-family:var(--font-mono)">21:14</span>&nbsp; Edit · src/screens/Home.tsx</div>
+<div><span class="dim" style="font-family:var(--font-mono)">21:15</span>&nbsp; Bash · npm run build</div>
 </div>
-<div style="margin:8px 14px 0;padding:9px 11px;border-left:2px solid #D97757;font-size:12px;line-height:1.45;color:#C9CDD3"><span class="dim" style="font-size:10px;display:block;margin-bottom:2px">Latest reply</span>The token expiry check used seconds instead of ms. Fixed; 42 tests passing.</div>
+<div style="margin:8px 14px 0;padding:9px 11px;border-left:2px solid #D97757;font-size:12px;line-height:1.45;color:#C9CDD3"><span class="dim" style="font-size:10px;display:block;margin-bottom:2px">Latest reply</span>Added a 5-day strip under today's weather. The build passes and the layout holds on small phones.</div>
 </div>
 <p class="cap">A session: prompt, steps, latest reply</p>
 </div>
@@ -43,10 +43,10 @@
 <div class="dev">
 <div style="display:flex;align-items:center;gap:10px;padding:14px">
 <div class="lg oc" style="width:32px;height:32px"><i></i></div>
-<div style="flex:1"><div style="font-size:11px" class="dim">stocktaper · OpenCode</div><div style="font-size:20px;font-weight:500">Run shell command</div></div>
+<div style="flex:1"><div style="font-size:11px" class="dim">recipe-site · OpenCode</div><div style="font-size:20px;font-weight:500">Run shell command</div></div>
 <span class="dim" style="font-size:11px">1 of 1</span>
 </div>
-<div style="margin:0 14px;padding:12px;background:#161A20;border-radius:10px;font-family:var(--font-mono);font-size:13px;height:120px;box-sizing:border-box">$ git push --force origin main</div>
+<div style="margin:0 14px;padding:12px;background:#161A20;border-radius:10px;font-family:var(--font-mono);font-size:13px;height:120px;box-sizing:border-box">$ git push origin v1.2.0</div>
 <div style="display:flex;gap:10px;position:absolute;left:14px;right:14px;bottom:14px">
 <div style="flex:1;height:56px;border-radius:14px;background:#1C2027;border:1px solid #3A2226;color:#F27C7C;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:500">Deny</div>
 <div style="flex:1;height:56px;border-radius:14px;background:#2EA043;color:#06210E;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:500">Allow</div>

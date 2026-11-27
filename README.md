@@ -20,6 +20,8 @@ Renders of the screens (the device draws the same layouts at 480 × 480):
 
 ![Now playing, in the blurred and glass styles](docs/media/music.png)
 
+The music backgrounds above are real output of deskd's renderer, fed a made-up cover. On the device, it's your track's artwork.
+
 The picture face takes a 16:9 "card" and lays it out again for the square screen, without cropping:
 
 ![Three daily pictures re-laid for the square screen](docs/media/daily-picture.webp)
