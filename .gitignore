@@ -1,0 +1,8 @@
+.venv/
+__pycache__/
+.superpowers/
+.pio/
+*.egg-info/
+/tools/
+firmware/.pio/
+firmware/src/assets/logos.c
