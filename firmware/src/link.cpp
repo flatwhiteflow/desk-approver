@@ -2,6 +2,7 @@
 #include <Arduino.h>
 #include "daily.h"
 #include "music.h"
+#include "pres.h"
 #include "ui.h"
 
 static const size_t MAX_LINE = 4096;
@@ -51,6 +52,7 @@ static void dispatch(const char *line) {
   if (!connected) { connected = true; ui_set_connected(true); }
   if (daily_handle(t, doc.as<JsonObjectConst>())) return;
   if (music_handle(t, doc.as<JsonObjectConst>())) return;
+  if (pres_handle(t, doc.as<JsonObjectConst>())) return;
   if (!strcmp(t, "ping")) {
     JsonDocument p;
     p["t"] = "pong";

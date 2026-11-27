@@ -133,3 +133,26 @@ def test_transfer_acks_routed_without_daily():
     h.transfer = FakeTransfer()
     h.on_board({"t": "img_ack", "seq": 1})
     assert got == [{"t": "img_ack", "seq": 1}]
+
+
+async def test_slides_bridge_roundtrip(hub):
+    r, w = await send(hub.path, {"t": "slides_hello"})
+    state = {"t": "slides", "presenting": True, "deck": "Talk", "index": 2, "total": 9,
+             "title": "Why", "next": "How", "notes": "Say hello.\nThen the demo."}
+    w.write((json.dumps(state) + "\n").encode())
+    await w.drain()
+    await asyncio.sleep(0.05)
+    pres = [m for m in hub.sent if m["t"] == "pres"][-1]
+    assert pres == {"t": "pres", "active": True, "deck": "Talk", "idx": 2, "total": 9, "title": "Why",
+                    "next": "How", "notes": "Say hello.\nThen the demo."}
+    hub.on_board({"t": "pres_cmd", "cmd": "next"})
+    assert json.loads(await asyncio.wait_for(r.readline(), 1)) == {"cmd": "next"}
+    hub.on_board({"t": "pres_cmd", "cmd": "rm -rf"})  # anything else is dropped
+    w.close()
+    await asyncio.sleep(0.05)
+    assert [m for m in hub.sent if m["t"] == "pres"][-1]["active"] is False
+
+
+def test_pres_command_without_bridge_is_ignored():
+    h = Hub(lambda m: None)
+    h.on_board({"t": "pres_cmd", "cmd": "next"})  # no crash

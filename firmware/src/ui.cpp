@@ -6,6 +6,7 @@
 #include "assets/logos.h"
 #include "display.h"
 #include "face.h"
+#include "pres.h"
 #include "touch.h"
 
 // ---- palette ----
@@ -39,7 +40,7 @@ static uint32_t card_shown_ms = 0, last_activity_ms = 0;
 static bool dimmed = false;
 static String open_id;
 
-static lv_obj_t *scr_list, *scr_detail, *scr_face;
+static lv_obj_t *scr_list, *scr_detail, *scr_face, *scr_pres;
 static bool any_waiting = false;
 static bool locked = false;  // pulled down to the face: only approval cards interrupt
 static uint32_t screen_ms = 0;
@@ -136,7 +137,21 @@ static void lock_now(lv_event_t *) {
 }
 
 static void on_pull_down(lv_event_t *) {
-  if (lv_indev_get_gesture_dir(lv_indev_active()) == LV_DIR_BOTTOM) lock_now(nullptr);
+  lv_dir_t dir = lv_indev_get_gesture_dir(lv_indev_active());
+  lv_obj_t *cur = lv_screen_active();
+  if (dir == LV_DIR_BOTTOM) lock_now(nullptr);
+  else if (dir == LV_DIR_LEFT && cur == scr_list) go(scr_pres);   // apps sit side by side:
+  else if (dir == LV_DIR_RIGHT && cur == scr_pres) go(scr_list);  // sessions ⇄ presenter
+}
+
+static void on_pres_change(bool active) {
+  if (active) {  // a slideshow started: bring up the notes (approval cards still overlay it)
+    locked = false;
+    wake();
+    go(scr_pres);
+  } else if (lv_screen_active() == scr_pres) {
+    go(scr_face);
+  }
 }
 
 // A small grab handle at the top centre: tap it, or pull down from the top, to lock to the face.
@@ -550,12 +565,15 @@ void ui_tick() {
   face_tick();
   bool on_face = lv_screen_active() == scr_face;
   // List/detail fall back to the face once nothing needs you and you've stopped touching it.
-  if (!on_face && queue.empty() && (!any_waiting || locked) && now - max(screen_ms, (uint32_t)touch_last_ms) > BACK_TO_FACE_MS) {
+  bool presenting_here = lv_screen_active() == scr_pres && pres_active();
+  pres_tick();
+  if (!on_face && !presenting_here && queue.empty() && (!any_waiting || locked) && now - max(screen_ms, (uint32_t)touch_last_ms) > BACK_TO_FACE_MS) {
     go(scr_face);
     on_face = true;
   }
   if (!queue.empty()) set_backlight(100);
   else if (on_face) set_backlight(face_is_night() ? 25 : 100);
+  else if (presenting_here) set_backlight(100);  // never dim mid-talk
   else if (now - last_activity_ms > DIM_AFTER_MS) set_backlight(8);
   else set_backlight(100);
   dimmed = bl_level < 100;
@@ -571,6 +589,9 @@ void ui_init(decision_cb_t on_dec, open_cb_t on_open) {
   build_card();
   add_handle(scr_list);
   add_handle(scr_detail);
+  scr_pres = pres_build();
+  add_handle(scr_pres);
+  pres_set_listener(on_pres_change);
   scr_face = face_init(on_face_tap);
   screen_ms = millis();
   lv_screen_load(scr_face);

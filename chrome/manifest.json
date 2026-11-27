@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "Desk Approver – Slides presenter",
+  "version": "0.1.0",
+  "description": "Shows your Google Slides speaker notes on the Desk Approver screen, and lets it move the slides.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAkbOR5KGtJLlK3h6arCVA5g/6InVQUCO1mcPuQq7HL4zYpEvkLFrDkIyKO1/m/tN3XgGVNniK6KVTr/saYAV3RCrIIz9J8bWCLQLwP25lNwO06nhWutO6EGNibh8RYD0kaOQcE2XGA7VQuFGCnDRVR+5LBLM7CrNZ8G+MBwq5dGwYbEsDVofkSpHGWKNyW8GMTMwy0FzPcrv1SyeqqD4/Q4rTjZtWy8emoaTqavQHQqzWowy6h8ahgdx/39xrat0+Q+pBQnISDkP0pKQL8OyRlkex4qvwIRWeYvr8v7GsQzFLZfh7B1oOS1/+CJ426GYnSrTq6iqs5KW3w3XNc1eMGwIDAQAB",
+  "permissions": ["nativeMessaging"],
+  "host_permissions": ["https://docs.google.com/presentation/*"],
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [
+    {
+      "matches": ["https://docs.google.com/presentation/d/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

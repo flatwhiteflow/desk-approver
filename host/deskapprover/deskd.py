@@ -23,6 +23,8 @@ class Hub:
         self.daily = None  # DailySync, set in main()
         self.spotify = None  # SpotifyController, set in main()
         self.transfer = None  # shared picture Transfer, set in main()
+        self.slides_writer = None  # Chrome Slides bridge (native-messaging host), if connected
+        self.pres: dict = {"t": "pres", "active": False}
 
     def push_sessions(self):
         lst = [
@@ -48,6 +50,9 @@ class Hub:
             target = self.transfer or self.daily  # the shared Transfer's inbox
             if target:
                 target.on_board(msg)
+        elif t == "pres_cmd":
+            if msg.get("cmd") in ("next", "prev") and self.slides_writer:
+                self.slides_writer.write(encode({"cmd": msg["cmd"]}))
         elif t in ("np_cmd", "np_style"):
             if self.spotify:
                 self.spotify.on_board(msg)
@@ -59,9 +64,24 @@ class Hub:
         if self.broker.connected:
             self.send_to_board({"t": "time", "local": int(now) + time.localtime(now).tm_gmtoff})
 
+    def set_pres(self, s: dict | None) -> None:
+        if s is None:
+            pres = {"t": "pres", "active": False}
+        else:
+            pres = {"t": "pres", "active": bool(s.get("presenting")), "deck": truncate(str(s.get("deck", "")), 80),
+                    "idx": int(s.get("index") or 0), "total": int(s.get("total") or 0),
+                    "title": truncate(str(s.get("title", "")), 120), "next": truncate(str(s.get("next", "")), 120),
+                    "notes": truncate(str(s.get("notes", "")), 1800)}
+        if pres != self.pres:
+            self.pres = pres
+            if self.broker.connected:
+                self.send_to_board(pres)
+
     def board_up(self):
         self.broker.board_connected()
         self.send_time()
+        if self.pres.get("active"):
+            self.send_to_board(self.pres)
         if self.spotify:
             self.spotify.board_up()
             self.send_to_board({"t": "np_query"})  # board answers with np_style
@@ -97,6 +117,8 @@ class Hub:
                 await writer.drain()
             elif t == "req":
                 await self._handle_req(msg, reader, writer)
+            elif t == "slides_hello":
+                await self._handle_slides(reader, writer)
         except (asyncio.TimeoutError, ConnectionError):
             pass
         finally:
@@ -104,6 +126,21 @@ class Hub:
                 writer.close()
             except Exception:
                 pass
+
+    async def _handle_slides(self, reader, writer):
+        """Long-lived connection from the Chrome Slides bridge: state in, next/prev out."""
+        self.slides_writer = writer
+        log.info("slides bridge connected")
+        try:
+            while line := await reader.readline():
+                m = decode(line)
+                if m and m.get("t") == "slides":
+                    self.set_pres(m)
+        finally:
+            if self.slides_writer is writer:
+                self.slides_writer = None
+                self.set_pres(None)
+            log.info("slides bridge disconnected")
 
     async def _handle_req(self, msg, reader, writer):
         sid = str(msg.get("session") or "?")

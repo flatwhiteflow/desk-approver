@@ -4,6 +4,7 @@ A four-inch ESP32 touchscreen that sits next to your Mac and:
 
 - **approves your coding agents.** Permission requests from Claude Code and opencode show up as a card. Tap Allow or Deny.
 - **shows what they're doing.** A sessions list, and per session: your prompt, the last steps and the latest reply.
+- **shows your speaker notes** while you present Google Slides, with Back and Next buttons that move the slideshow.
 - **rests on a face** when nothing needs you: an analog clock, a month calendar, a daily picture, or Spotify's Now Playing with the real album art.
 
 It was built in one evening with [Claude Code](https://claude.com/claude-code) on a cheap AliExpress board. The story, with photos, is on [fabiopetriccione.com](https://fabiopetriccione.com/desk-screen.html).
@@ -53,6 +54,7 @@ opencode plugin ───┘                    │
 - **`host/`**: `deskd`, a small Python daemon (a launchd user agent). It collects events from the hooks, routes permission requests to the screen, keeps a short timeline per session, sends the time, talks to the Spotify app, and renders pictures (blurred artwork, the daily picture) into 480 × 480 JPEGs for the board.
 - **`host/hooks/cc_hook.py`**: the Claude Code hook. Standard library only.
 - **`opencode/desk-approver.js`**: the opencode plugin (V2 API, with a V1 fallback).
+- **`chrome/`**: a Chrome extension for Google Slides. It reads the current slide and its speaker notes from the open deck and moves the slideshow when you tap. It reaches deskd through Chrome native messaging (`host/hooks/slides_host.py`), not the network.
 - **`firmware/`**: Arduino + LVGL 9 + Arduino_GFX, built with PlatformIO. The protocol is one JSON object per line at 460 800 baud. Pictures travel as acknowledged, checksummed 2.8 KB chunks and are decoded with the ESP32-S3's ROM JPEG decoder.
 
 ## Safety
@@ -87,9 +89,13 @@ host/.venv/bin/python host/install/install_claude_hooks.py
 
 # 6. opencode plugin (restart opencode)
 opencode/install.sh
+
+# 7. Google Slides presenter (optional): register the bridge, then load the extension
+host/install/install_slides_bridge.sh
+#    chrome://extensions → Developer mode → Load unpacked → the chrome/ folder (also works in Brave, Edge, Arc)
 ```
 
-Re-run steps 4–6 if you move the folder: the installed paths are absolute.
+Re-run steps 4–7 if you move the folder: the installed paths are absolute.
 
 Try it without an agent:
 
@@ -118,6 +124,7 @@ The picture face expects 1672 × 941 "card" images (illustration on top, caption
 
 - **Faces:** swipe left or right to switch between clock, calendar, picture and music. Your choice is remembered.
 - **Sessions:** tap the face to open them. Tap a session to read it. Pull down from the top (or tap the grey handle) to lock back to the face. Locked, only approval cards interrupt, and waiting sessions turn the corner dot amber.
+- **Presenter:** start a slideshow in Google Slides and the screen switches to your notes, slide number and a timer (tap the timer to reset it). Back and Next move the slides. From the sessions list, swipe left to reach it any time. When the slideshow ends, the screen goes back to your face.
 - **Music:** tap the buttons to play, pause, skip or go back. Drag the bars to seek or change the volume. Long-press to switch between the blurred and the glass style.
 - At night (22:00–07:00) the face dims to 25 %.
 
@@ -133,6 +140,8 @@ Notes:
 - **Flashing needs the serial port.** Stop deskd first with `launchctl bootout gui/$UID/com.desk-approver.deskd`, then run `install.sh` again afterwards.
 - **The CH340 on this board is unreliable for esptool reads above 230 400 baud.** The deskd link at 460 800 works because every chunk is checksummed and acknowledged.
 - **The firmware is pinned to pioarduino 55.03.313 (Arduino core 3.3).** Core 4.0 doesn't build with GFX Library 1.6.9 yet.
+- **The Slides extension reads the editor's page structure** (filmstrip ids, the speaker-notes panel), which stays in sync while presenting. If Google changes it, `chrome/content.js` is the one place to fix.
+- **The Slides bridge is copied to `~/Library/Application Support/desk-approver/`** because macOS stops browser-started programs from reading `~/Downloads`, `~/Documents` and `~/Desktop`.
 - **`docs/`** has the design notes and plans written along the way.
 
 ## Credits
