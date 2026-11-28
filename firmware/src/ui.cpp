@@ -140,6 +140,7 @@ static void lock_now(lv_event_t *) {
 static void on_pull_down(lv_event_t *) {
   lv_dir_t dir = lv_indev_get_gesture_dir(lv_indev_active());
   lv_obj_t *cur = lv_screen_active();
+  if (cur == scr_apps && apps_gesture(dir)) return;  // up/down flips app pages
   if (dir == LV_DIR_BOTTOM) lock_now(nullptr);
   // the apps sit side by side: sessions ⇄ presenter ⇄ app launcher
   else if (dir == LV_DIR_LEFT && cur == scr_list) go(scr_pres);

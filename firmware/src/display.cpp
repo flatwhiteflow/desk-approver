@@ -33,10 +33,17 @@ void display_init() {
   lv_init();
   lv_tick_set_cb([]() -> uint32_t { return millis(); });
   lv_display_t *disp = lv_display_create(SCREEN_W, SCREEN_H);
-  const size_t lines = 60;
+  const size_t lines = 40;
   size_t bytes = SCREEN_W * lines * sizeof(uint16_t);
-  void *b1 = heap_caps_malloc(bytes, MALLOC_CAP_SPIRAM);
-  void *b2 = heap_caps_malloc(bytes, MALLOC_CAP_SPIRAM);
+  // Draw buffers in fast internal RAM (much quicker to render into than PSRAM); fall back if short.
+  void *b1 = heap_caps_malloc(bytes, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+  void *b2 = heap_caps_malloc(bytes, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+  if (!b1 || !b2) {
+    free(b1);
+    free(b2);
+    b1 = heap_caps_malloc(bytes, MALLOC_CAP_SPIRAM);
+    b2 = heap_caps_malloc(bytes, MALLOC_CAP_SPIRAM);
+  }
   lv_display_set_buffers(disp, b1, b2, bytes, LV_DISPLAY_RENDER_MODE_PARTIAL);
   lv_display_set_flush_cb(disp, flush_cb);
 }

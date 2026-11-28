@@ -5,7 +5,8 @@
 #include "link.h"
 
 static const int MAX_APPS = 24;
-static lv_obj_t *scr, *pane, *bg, *empty;
+static lv_obj_t *scr, *pane, *bg, *empty, *dots[3];
+static int pages = 1, page = 0;
 static lv_obj_t *hit[MAX_APPS], *dot[MAX_APPS], *badge[MAX_APPS], *badge_lbl[MAX_APPS];
 
 static lv_color_t hex(uint32_t c) { return lv_color_hex(c); }
@@ -33,13 +34,14 @@ lv_obj_t *apps_build() {
   scr = lv_obj_create(nullptr);
   lv_obj_set_style_bg_color(scr, hex(0x0B0D10), 0);
   lv_obj_remove_flag(scr, LV_OBJ_FLAG_SCROLLABLE);
-  // Everything sits in a vertically scrolling pane: more than 9 apps make the grid taller than the screen.
+  // Pages of 9 apps are stacked in one tall picture; the pane moves up by 480 px per page.
+  // Flipping (one redraw) instead of free scrolling, which is too slow to draw smoothly here.
   pane = lv_obj_create(scr);
   lv_obj_remove_style_all(pane);
-  lv_obj_set_size(pane, 480, 480);
-  lv_obj_add_flag(pane, LV_OBJ_FLAG_SCROLLABLE);
-  lv_obj_set_scroll_dir(pane, LV_DIR_VER);
-  lv_obj_set_scrollbar_mode(pane, LV_SCROLLBAR_MODE_ACTIVE);
+  lv_obj_set_size(pane, 480, 3 * 480);
+  lv_obj_set_pos(pane, 0, 0);
+  lv_obj_remove_flag(pane, LV_OBJ_FLAG_SCROLLABLE);
+  lv_obj_remove_flag(pane, LV_OBJ_FLAG_CLICKABLE);
   bg = lv_image_create(pane);
   lv_obj_set_pos(bg, 0, 0);
   lv_obj_remove_flag(bg, LV_OBJ_FLAG_CLICKABLE);
@@ -51,7 +53,6 @@ lv_obj_t *apps_build() {
     lv_obj_set_style_bg_color(hit[i], hex(0xFFFFFF), LV_STATE_PRESSED);
     lv_obj_set_style_bg_opa(hit[i], 28, LV_STATE_PRESSED);
     lv_obj_add_flag(hit[i], LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_add_flag(hit[i], LV_OBJ_FLAG_SCROLL_CHAIN);  // dragging on an icon still scrolls the pane
     lv_obj_add_event_cb(hit[i], on_tap, LV_EVENT_CLICKED, (void *)(intptr_t)i);
 
     dot[i] = lv_obj_create(pane);
@@ -89,13 +90,51 @@ lv_obj_t *apps_build() {
   lv_label_set_text(empty, "No apps yet.\nList them in ~/.config/desk-approver/apps.json");
   lv_obj_center(empty);
 
+  for (int p = 0; p < 3; p++) {
+    dots[p] = lv_obj_create(scr);
+    lv_obj_remove_style_all(dots[p]);
+    lv_obj_set_size(dots[p], 6, 6);
+    lv_obj_set_style_radius(dots[p], LV_RADIUS_CIRCLE, 0);
+    lv_obj_set_style_bg_opa(dots[p], LV_OPA_COVER, 0);
+    lv_obj_remove_flag(dots[p], LV_OBJ_FLAG_CLICKABLE);
+    show(dots[p], false);
+  }
+
   apps_set_listener(refresh_bg);
   return scr;
+}
+
+static void show_page() {
+  lv_obj_set_y(pane, -page * 480);
+  int top = 240 - (pages * 14) / 2;
+  for (int p = 0; p < 3; p++) {
+    show(dots[p], pages > 1 && p < pages);
+    lv_obj_set_pos(dots[p], 466, top + p * 14);
+    lv_obj_set_style_bg_color(dots[p], hex(p == page ? 0xE8EAED : 0x4A515C), 0);
+  }
+}
+
+bool apps_gesture(lv_dir_t dir) {
+  if (dir == LV_DIR_TOP && page + 1 < pages) {
+    page++;
+  } else if (dir == LV_DIR_BOTTOM && page > 0) {
+    page--;
+  } else {
+    return dir == LV_DIR_TOP;  // swipe up on the last page: nothing to do, but don't pass it on
+  }
+  show_page();
+  return true;
 }
 
 bool apps_handle(const char *t, JsonObjectConst m) {
   if (strcmp(t, "apps")) return false;
   int n = min((int)(m["n"] | 0), MAX_APPS);
+  int new_pages = max(1, min(3, (int)(m["pages"] | 1)));
+  if (new_pages != pages) {
+    pages = new_pages;
+    if (page >= pages) page = pages - 1;
+  }
+  show_page();
   int cell = m["cell"] | 240;
   JsonArrayConst geo = m["geo"];
   JsonArrayConst items = m["items"];

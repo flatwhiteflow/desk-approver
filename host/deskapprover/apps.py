@@ -24,7 +24,7 @@ CONFIG = Path(os.environ.get("DESK_APPS_CONFIG", "~/.config/desk-approver/apps.j
 DEFAULT_APPS = ["com.tinyspeck.slackmacgap", "com.anthropic.claudefordesktop", "ai.opencode.desktop",
                 "app.zen-browser.zen"]
 FONT = Path(__file__).resolve().parents[2] / "firmware" / "assets" / "fonts" / "Geist-Medium.ttf"
-W, MAX_APPS, ONE_SCREEN = 480, 24, 9  # beyond 9 apps the grid grows taller and scrolls
+W, MAX_APPS, ONE_SCREEN = 480, 24, 9  # beyond 9 apps: pages of 9
 
 
 def load_entries(path: Path = CONFIG) -> list[tuple[str, str | None]] | None:
@@ -84,31 +84,39 @@ def dock_order(pinned: list[str], running: list[str]) -> list[str]:
     return out[:MAX_APPS]
 
 
-def grid(n: int) -> dict:
-    """Cell geometry shared by the Mac render and the board overlay (sent to the board)."""
-    n = min(n, MAX_APPS)
-    cols = 2 if n <= 4 else 3
+def _cells(k: int, cols: int, top: int) -> list[dict]:
+    """Lay out k apps on one 480x480 page starting at y=top, centring a partial last row."""
     cell = W // cols
-    icon = 128 if cols == 2 else 88
-    rows = max(1, math.ceil(n / cols))
-    if n <= ONE_SCREEN:
-        height, oy = W, (W - rows * cell) // 2
-    else:
-        oy = 20
-        height = oy * 2 + rows * cell
     lift = 14 if cols == 2 else 10
-    cells = []
-    for i in range(n):
+    icon = 128 if cols == 2 else 88
+    rows = max(1, math.ceil(k / cols))
+    oy = top + (W - rows * cell) // 2
+    out = []
+    for i in range(k):
         row = i // cols
-        in_row = min(cols, n - row * cols)  # centre a partly filled last row
+        in_row = min(cols, k - row * cols)
         x = (W - in_row * cell) // 2 + (i % cols) * cell + cell // 2
-        y = oy + (i // cols) * cell + cell // 2
+        y = oy + row * cell + cell // 2
         icy = y - lift
         label_y = icy + icon // 2 + 10
-        cells.append({"x": x, "y": y, "icy": icy, "label_y": label_y,
-                      "dot_y": label_y + (28 if cols == 2 else 22),
-                      "bx": x + icon // 2 - 6, "by": icy - icon // 2 + 6})
-    return {"cols": cols, "cell": cell, "icon": icon, "height": height, "cells": cells}
+        out.append({"x": x, "y": y, "icy": icy, "label_y": label_y,
+                    "dot_y": label_y + (28 if cols == 2 else 22),
+                    "bx": x + icon // 2 - 6, "by": icy - icon // 2 + 6})
+    return out
+
+
+def grid(n: int) -> dict:
+    """Cell geometry shared by the Mac render and the board overlay (sent to the board).
+    Up to 9 apps fit one screen; beyond that, pages of 9 are stacked and the board flips pages."""
+    n = min(n, MAX_APPS)
+    cols = 2 if n <= 4 else 3
+    pages = max(1, math.ceil(n / ONE_SCREEN))
+    cells = []
+    for p in range(pages):
+        k = min(ONE_SCREEN, n - p * ONE_SCREEN) if n else 0
+        cells += _cells(k, cols, p * W)
+    return {"cols": cols, "cell": W // cols, "icon": 128 if cols == 2 else 88, "pages": pages,
+            "height": pages * W, "cells": cells}
 
 
 def render_grid(icons: list[tuple[str, Image.Image]]) -> Image.Image:
@@ -286,7 +294,7 @@ class AppsController:
         st = await asyncio.to_thread(self.mac.status, self.apps)
         g = grid(len(self.apps))
         msg = {"t": "apps", "n": len(self.apps), "items": [st[b] for b in self.apps],
-               "icon": g["icon"], "cell": g["cell"], "height": g["height"], "geo": g["cells"]}
+               "icon": g["icon"], "cell": g["cell"], "height": g["height"], "pages": g["pages"], "geo": g["cells"]}
         now = time.monotonic()
         if msg != self._last or now - self._last_at > 10:
             self.send(msg)

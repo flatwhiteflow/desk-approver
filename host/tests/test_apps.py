@@ -14,8 +14,10 @@ def test_grid_geometry():
     assert (g2["cells"][3]["x"], g2["cells"][3]["y"]) == (360, 360)
     g3 = grid(7)
     assert g3["cols"] == 3 and g3["icon"] == 88 and len(g3["cells"]) == 7
-    g12 = grid(12)  # more than 9: three columns, taller than the screen, scrolls
-    assert g12["cols"] == 3 and len(g12["cells"]) == 12 and g12["height"] == 20 + 4 * 160 + 20
+    g12 = grid(12)  # more than 9: pages of 9, stacked; the board flips between them
+    assert g12["cols"] == 3 and len(g12["cells"]) == 12 and g12["height"] == 960 and g12["pages"] == 2
+    assert g12["cells"][9]["y"] == 480 + 240  # page 2: one centred row of three
+    assert g12["cells"][9]["x"] == 80
     assert grid(9)["height"] == 480 and len(grid(40)["cells"]) == 24  # capped at 24
 
 
@@ -69,7 +71,7 @@ async def test_dock_mode_uses_mac_dock(tmp_path):
 
 def test_render_tall_grid():
     icons = [(f"A{i}", Image.new("RGBA", (64, 64), (i * 10, 0, 0, 255))) for i in range(12)]
-    assert render_grid(icons).size == (480, 680)
+    assert render_grid(icons).size == (480, 960)
 
 
 def test_render_grid_size_and_icons():

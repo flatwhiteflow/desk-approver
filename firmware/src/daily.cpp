@@ -20,7 +20,7 @@ struct Slot {
   void (*listener)() = nullptr;
 };
 static Slot daily_slot, np_slot, apps_slot;
-static const int APPS_MAX_H = 20 * 2 + 8 * 160;  // 24 apps, 3 per row
+static const int APPS_MAX_H = 3 * 480;  // 24 apps = 3 pages of 9
 static bool fs_ok = false;
 static String date;
 
