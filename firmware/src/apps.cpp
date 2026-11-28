@@ -4,8 +4,8 @@
 #include "daily.h"
 #include "link.h"
 
-static const int MAX_APPS = 9;
-static lv_obj_t *scr, *bg, *empty;
+static const int MAX_APPS = 24;
+static lv_obj_t *scr, *pane, *bg, *empty;
 static lv_obj_t *hit[MAX_APPS], *dot[MAX_APPS], *badge[MAX_APPS], *badge_lbl[MAX_APPS];
 
 static lv_color_t hex(uint32_t c) { return lv_color_hex(c); }
@@ -33,20 +33,28 @@ lv_obj_t *apps_build() {
   scr = lv_obj_create(nullptr);
   lv_obj_set_style_bg_color(scr, hex(0x0B0D10), 0);
   lv_obj_remove_flag(scr, LV_OBJ_FLAG_SCROLLABLE);
-  bg = lv_image_create(scr);
+  // Everything sits in a vertically scrolling pane: more than 9 apps make the grid taller than the screen.
+  pane = lv_obj_create(scr);
+  lv_obj_remove_style_all(pane);
+  lv_obj_set_size(pane, 480, 480);
+  lv_obj_add_flag(pane, LV_OBJ_FLAG_SCROLLABLE);
+  lv_obj_set_scroll_dir(pane, LV_DIR_VER);
+  lv_obj_set_scrollbar_mode(pane, LV_SCROLLBAR_MODE_ACTIVE);
+  bg = lv_image_create(pane);
   lv_obj_set_pos(bg, 0, 0);
   lv_obj_remove_flag(bg, LV_OBJ_FLAG_CLICKABLE);
 
   for (int i = 0; i < MAX_APPS; i++) {
-    hit[i] = lv_obj_create(scr);
+    hit[i] = lv_obj_create(pane);
     lv_obj_remove_style_all(hit[i]);
     lv_obj_set_style_radius(hit[i], 28, 0);
     lv_obj_set_style_bg_color(hit[i], hex(0xFFFFFF), LV_STATE_PRESSED);
     lv_obj_set_style_bg_opa(hit[i], 28, LV_STATE_PRESSED);
     lv_obj_add_flag(hit[i], LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_add_flag(hit[i], LV_OBJ_FLAG_SCROLL_CHAIN);  // dragging on an icon still scrolls the pane
     lv_obj_add_event_cb(hit[i], on_tap, LV_EVENT_CLICKED, (void *)(intptr_t)i);
 
-    dot[i] = lv_obj_create(scr);
+    dot[i] = lv_obj_create(pane);
     lv_obj_remove_style_all(dot[i]);
     lv_obj_set_size(dot[i], 6, 6);
     lv_obj_set_style_radius(dot[i], LV_RADIUS_CIRCLE, 0);
@@ -54,7 +62,7 @@ lv_obj_t *apps_build() {
     lv_obj_set_style_bg_opa(dot[i], LV_OPA_COVER, 0);
     lv_obj_remove_flag(dot[i], LV_OBJ_FLAG_CLICKABLE);
 
-    badge[i] = lv_obj_create(scr);
+    badge[i] = lv_obj_create(pane);
     lv_obj_remove_style_all(badge[i]);
     lv_obj_set_style_radius(badge[i], 14, 0);
     lv_obj_set_style_bg_color(badge[i], hex(0xFF3B30), 0);

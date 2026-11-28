@@ -24,7 +24,7 @@ CONFIG = Path(os.environ.get("DESK_APPS_CONFIG", "~/.config/desk-approver/apps.j
 DEFAULT_APPS = ["com.tinyspeck.slackmacgap", "com.anthropic.claudefordesktop", "ai.opencode.desktop",
                 "app.zen-browser.zen"]
 FONT = Path(__file__).resolve().parents[2] / "firmware" / "assets" / "fonts" / "Geist-Medium.ttf"
-W, MAX_APPS = 480, 9
+W, MAX_APPS, ONE_SCREEN = 480, 24, 9  # beyond 9 apps the grid grows taller and scrolls
 
 
 def load_entries(path: Path = CONFIG) -> list[tuple[str, str | None]] | None:
@@ -73,7 +73,7 @@ def pinned_from_dock_plist(raw: bytes) -> list[str]:
 
 def dock_order(pinned: list[str], running: list[str]) -> list[str]:
     """Like the Dock: Finder, pinned apps in order, then running apps that aren't pinned.
-    Capped at 9; running-only apps are the first to go."""
+    Capped at 24; running-only apps are the first to go."""
     out = ["com.apple.finder"]
     for b in pinned:
         if b not in out:
@@ -81,8 +81,7 @@ def dock_order(pinned: list[str], running: list[str]) -> list[str]:
     for b in running:
         if b not in out:
             out.append(b)
-    keep = out[: max(MAX_APPS, 1)]
-    return keep
+    return out[:MAX_APPS]
 
 
 def grid(n: int) -> dict:
@@ -92,7 +91,11 @@ def grid(n: int) -> dict:
     cell = W // cols
     icon = 128 if cols == 2 else 88
     rows = max(1, math.ceil(n / cols))
-    oy = (W - rows * cell) // 2
+    if n <= ONE_SCREEN:
+        height, oy = W, (W - rows * cell) // 2
+    else:
+        oy = 20
+        height = oy * 2 + rows * cell
     lift = 14 if cols == 2 else 10
     cells = []
     for i in range(n):
@@ -105,12 +108,12 @@ def grid(n: int) -> dict:
         cells.append({"x": x, "y": y, "icy": icy, "label_y": label_y,
                       "dot_y": label_y + (28 if cols == 2 else 22),
                       "bx": x + icon // 2 - 6, "by": icy - icon // 2 + 6})
-    return {"cols": cols, "cell": cell, "icon": icon, "cells": cells}
+    return {"cols": cols, "cell": cell, "icon": icon, "height": height, "cells": cells}
 
 
 def render_grid(icons: list[tuple[str, Image.Image]]) -> Image.Image:
     g = grid(len(icons))
-    out = Image.new("RGB", (W, W), (11, 13, 16))
+    out = Image.new("RGB", (W, g["height"]), (11, 13, 16))
     draw = ImageDraw.Draw(out)
     try:
         font = ImageFont.truetype(str(FONT), 18 if g["cols"] == 2 else 14)
@@ -283,7 +286,7 @@ class AppsController:
         st = await asyncio.to_thread(self.mac.status, self.apps)
         g = grid(len(self.apps))
         msg = {"t": "apps", "n": len(self.apps), "items": [st[b] for b in self.apps],
-               "icon": g["icon"], "cell": g["cell"], "geo": g["cells"]}
+               "icon": g["icon"], "cell": g["cell"], "height": g["height"], "geo": g["cells"]}
         now = time.monotonic()
         if msg != self._last or now - self._last_at > 10:
             self.send(msg)

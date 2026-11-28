@@ -13,12 +13,14 @@ static const int SIDE = 480;
 static const uint32_t MAX_JPEG = 200000;
 
 struct Slot {
+  int max_h = SIDE;            // tallest picture this slot accepts (480 wide, always)
   uint16_t *pixels = nullptr;  // RGB565 in PSRAM
   lv_image_dsc_t dsc;
   bool have = false;
   void (*listener)() = nullptr;
 };
 static Slot daily_slot, np_slot, apps_slot;
+static const int APPS_MAX_H = 20 * 2 + 8 * 160;  // 24 apps, 3 per row
 static bool fs_ok = false;
 static String date;
 
@@ -45,6 +47,7 @@ struct Src {
   const uint8_t *data;
   size_t len, pos;
   uint16_t *out;
+  int h;
 };
 
 static UINT jd_in(JDEC *jd, BYTE *buf, UINT n) {
@@ -61,27 +64,30 @@ static UINT jd_out(JDEC *jd, void *bitmap, JRECT *r) {
   for (int y = r->top; y <= r->bottom; y++) {
     for (int x = r->left; x <= r->right; x++) {
       uint8_t R = *rgb++, G = *rgb++, B = *rgb++;
-      if (x < SIDE && y < SIDE) s->out[y * SIDE + x] = ((R & 0xF8) << 8) | ((G & 0xFC) << 3) | (B >> 3);
+      if (x < SIDE && y < s->h) s->out[y * SIDE + x] = ((R & 0xF8) << 8) | ((G & 0xFC) << 3) | (B >> 3);
     }
   }
   return 1;
 }
 
 static bool decode_into(Slot &slot, const uint8_t *jpg, size_t n) {
-  if (!slot.pixels) slot.pixels = (uint16_t *)heap_caps_calloc(SIDE * SIDE, 2, MALLOC_CAP_SPIRAM);
+  if (!slot.pixels) slot.pixels = (uint16_t *)heap_caps_calloc(SIDE * slot.max_h, 2, MALLOC_CAP_SPIRAM);
   if (!slot.pixels) return false;
   static uint8_t work[4096];
   JDEC jd;
-  Src s{jpg, n, 0, slot.pixels};
-  if (jd_prepare(&jd, jd_in, work, sizeof(work), &s) != JDR_OK || jd.width != SIDE || jd.height != SIDE) return false;
+  Src s{jpg, n, 0, slot.pixels, slot.max_h};
+  if (jd_prepare(&jd, jd_in, work, sizeof(work), &s) != JDR_OK || jd.width != SIDE || jd.height < 1 ||
+      (int)jd.height > slot.max_h)
+    return false;
+  s.h = jd.height;
   if (jd_decomp(&jd, jd_out, 0) != JDR_OK) return false;
   memset(&slot.dsc, 0, sizeof(slot.dsc));
   slot.dsc.header.magic = LV_IMAGE_HEADER_MAGIC;
   slot.dsc.header.cf = LV_COLOR_FORMAT_RGB565;
   slot.dsc.header.w = SIDE;
-  slot.dsc.header.h = SIDE;
+  slot.dsc.header.h = jd.height;
   slot.dsc.header.stride = SIDE * 2;
-  slot.dsc.data_size = SIDE * SIDE * 2;
+  slot.dsc.data_size = SIDE * jd.height * 2;
   slot.dsc.data = (const uint8_t *)slot.pixels;
   slot.have = true;
   if (slot.listener) slot.listener();
@@ -98,6 +104,7 @@ static String read_text(const char *path) {
 }
 
 void daily_init() {
+  apps_slot.max_h = APPS_MAX_H;
   rx = (uint8_t *)heap_caps_malloc(MAX_JPEG, MALLOC_CAP_SPIRAM);
   fs_ok = LittleFS.begin(true);
   if (!fs_ok) return;

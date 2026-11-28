@@ -14,7 +14,9 @@ def test_grid_geometry():
     assert (g2["cells"][3]["x"], g2["cells"][3]["y"]) == (360, 360)
     g3 = grid(7)
     assert g3["cols"] == 3 and g3["icon"] == 88 and len(g3["cells"]) == 7
-    assert grid(12)["cols"] == 3 and len(grid(12)["cells"]) == 9  # capped at 9
+    g12 = grid(12)  # more than 9: three columns, taller than the screen, scrolls
+    assert g12["cols"] == 3 and len(g12["cells"]) == 12 and g12["height"] == 20 + 4 * 160 + 20
+    assert grid(9)["height"] == 480 and len(grid(40)["cells"]) == 24  # capped at 24
 
 
 def test_parse_badge():
@@ -41,9 +43,9 @@ def test_dock_order_pinned_then_running_capped():
     running = ["com.anthropic.claudefordesktop", "app.zen-browser.zen", "com.apple.finder"]
     assert dock_order(pinned, running) == ["com.apple.finder", "app.zen-browser.zen", "com.openai.codex",
                                            "ai.opencode.desktop", "com.anthropic.claudefordesktop"]
-    many = [f"p.{i}" for i in range(7)]
+    many = [f"p.{i}" for i in range(22)]
     out = dock_order(many, ["r.1", "r.2", "r.3"])
-    assert len(out) == 9 and out[-1] == "r.1"  # pinned win, running-only dropped first
+    assert len(out) == 24 and out[-1] == "r.1"  # pinned win, running-only dropped first
 
 
 def test_parse_dock_plist():
@@ -63,6 +65,11 @@ async def test_dock_mode_uses_mac_dock(tmp_path):
     mac.dock_ids = ["com.anthropic.claudefordesktop", "ai.opencode.desktop"]
     await c.poll()
     assert c.apps == ["com.anthropic.claudefordesktop", "ai.opencode.desktop"]
+
+
+def test_render_tall_grid():
+    icons = [(f"A{i}", Image.new("RGBA", (64, 64), (i * 10, 0, 0, 255))) for i in range(12)]
+    assert render_grid(icons).size == (480, 680)
 
 
 def test_render_grid_size_and_icons():
