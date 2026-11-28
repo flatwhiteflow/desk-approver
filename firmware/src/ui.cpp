@@ -142,11 +142,11 @@ static void on_pull_down(lv_event_t *) {
   lv_obj_t *cur = lv_screen_active();
   if (cur == scr_apps && apps_gesture(dir)) return;  // up/down flips app pages
   if (dir == LV_DIR_BOTTOM) lock_now(nullptr);
-  // the apps sit side by side: sessions ⇄ presenter ⇄ app launcher
-  else if (dir == LV_DIR_LEFT && cur == scr_list) go(scr_pres);
-  else if (dir == LV_DIR_RIGHT && cur == scr_pres) go(scr_list);
-  else if (dir == LV_DIR_LEFT && cur == scr_pres) go(scr_apps);
-  else if (dir == LV_DIR_RIGHT && cur == scr_apps) go(scr_pres);
+  // the apps sit side by side: sessions ⇄ Dock (app launcher) ⇄ presenter
+  else if (dir == LV_DIR_LEFT && cur == scr_list) go(scr_apps);
+  else if (dir == LV_DIR_RIGHT && cur == scr_apps) go(scr_list);
+  else if (dir == LV_DIR_LEFT && cur == scr_apps) go(scr_pres);
+  else if (dir == LV_DIR_RIGHT && cur == scr_pres) go(scr_apps);
 }
 
 static void on_pres_change(bool active) {
