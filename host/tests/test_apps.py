@@ -1,5 +1,6 @@
 import asyncio
 import json
+from pathlib import Path
 
 from PIL import Image
 
@@ -47,11 +48,13 @@ class FakeMac:
         self.opened = []
         self.running = {"com.anthropic.claudefordesktop"}
         self.badges = {"com.anthropic.claudefordesktop": "2"}
+        self.icon_calls = []
 
     def find(self, bid):
         return None if bid == "com.tinyspeck.slackmacgap" else (bid.split(".")[-1].title(), f"/Applications/{bid}.app")
 
-    def icon(self, path):
+    def icon(self, path, override=None):
+        self.icon_calls.append((path, override))
         return Image.new("RGBA", (256, 256), (200, 200, 200, 255))
 
     def status(self, bids):
@@ -107,3 +110,19 @@ async def test_tap_opens_by_index_only(tmp_path):
     c.on_board({"t": "app_open", "i": "rm -rf /"})
     await asyncio.sleep(0.05)
     assert mac.opened == ["ai.opencode.desktop"]
+
+
+def test_entries_accept_custom_icons(tmp_path):
+    from deskapprover.apps import load_entries
+    p = tmp_path / "apps.json"
+    p.write_text(json.dumps({"apps": ["a.b", {"id": "c.d", "icon": "~/x.icns"}, {"icon": "no-id"}, 5]}))
+    assert load_entries(p) == [("a.b", None), ("c.d", str(Path("~/x.icns").expanduser()))]
+    assert load_config(p) == ["a.b", "c.d"]
+
+
+async def test_custom_icon_used_for_grid(tmp_path):
+    c, sent, pushed, mac = make(tmp_path)
+    c.config.write_text(json.dumps({"apps": [{"id": "app.zen-browser.zen", "icon": "/tmp/zen.icns"}]}))
+    await c.poll()
+    await asyncio.sleep(0.05)
+    assert mac.icon_calls == [("/Applications/app.zen-browser.zen.app", "/tmp/zen.icns")]

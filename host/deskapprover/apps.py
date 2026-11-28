@@ -27,17 +27,30 @@ FONT = Path(__file__).resolve().parents[2] / "firmware" / "assets" / "fonts" / "
 W, MAX_APPS = 480, 9
 
 
-def load_config(path: Path = CONFIG) -> list[str]:
+def load_entries(path: Path = CONFIG) -> list[tuple[str, str | None]]:
+    """Each entry is a bundle ID, or {"id": bundle ID, "icon": "/path/to/icon.icns or .png"}."""
     try:
         apps = json.loads(path.read_text())["apps"]
-        if isinstance(apps, list) and all(isinstance(a, str) for a in apps):
-            return apps
+        if not isinstance(apps, list):
+            raise TypeError
+        out = []
+        for a in apps:
+            if isinstance(a, str):
+                out.append((a, None))
+            elif isinstance(a, dict) and isinstance(a.get("id"), str):
+                icon = a.get("icon")
+                out.append((a["id"], str(Path(icon).expanduser()) if isinstance(icon, str) else None))
+        return out
     except FileNotFoundError:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps({"apps": DEFAULT_APPS}, indent=2) + "\n")
     except (ValueError, KeyError, TypeError):
         log.warning("apps config unreadable, using defaults: %s", path)
-    return list(DEFAULT_APPS)
+    return [(a, None) for a in DEFAULT_APPS]
+
+
+def load_config(path: Path = CONFIG) -> list[str]:
+    return [bid for bid, _ in load_entries(path)]
 
 
 def grid(n: int) -> dict:
@@ -147,10 +160,13 @@ class Mac:
         self._found[bid] = (time.monotonic(), res)
         return res
 
-    def icon(self, path: str) -> Image.Image:
+    def icon(self, path: str, override: str | None = None) -> Image.Image:
         with tempfile.TemporaryDirectory() as d:
             out = os.path.join(d, "icon.png")
-            _run(["osascript", "-l", "JavaScript", "-e", ICON_JXA, path, out], timeout=10)
+            if override and os.path.exists(override):
+                _run(["sips", "-s", "format", "png", override, "--out", out], timeout=10)
+            if not os.path.exists(out):
+                _run(["osascript", "-l", "JavaScript", "-e", ICON_JXA, path, out], timeout=10)
             im = Image.open(out)
             im.load()
             return im
@@ -195,16 +211,18 @@ class AppsController:
             asyncio.get_running_loop().run_in_executor(None, self.mac.open, self.apps[i])
 
     async def poll(self) -> None:
-        wanted = load_config(self.config)
         found = []
-        for bid in wanted:
+        for bid, icon in load_entries(self.config):
             hit = await asyncio.to_thread(self.mac.find, bid)
             if hit:
-                found.append((bid, *hit))
+                found.append((bid, *hit, icon))
             if len(found) == MAX_APPS:
                 break
         self.apps = [f[0] for f in found]
-        key = tuple(self.apps)
+        def mtime(p):  # a pasted custom icon (Finder → Get Info) changes the bundle folder
+            return os.path.getmtime(p) if p and os.path.exists(p) else 0
+
+        key = tuple((f[0], f[3], mtime(f[2]), mtime(f[3])) for f in found)
         if key != self._key:
             self._key = key
             if self._task and not self._task.done():
@@ -222,8 +240,8 @@ class AppsController:
     async def _push_grid(self, found, key) -> None:
         try:
             icons = []
-            for _, name, path in found:
-                icons.append((name, await asyncio.to_thread(self.mac.icon, path)))
+            for _, name, path, override in found:
+                icons.append((name, await asyncio.to_thread(self.mac.icon, path, override)))
             data = await asyncio.to_thread(lambda: to_jpeg(render_grid(icons)))
             ok = await self.push("apps", str(abs(hash(key))), data)
             log.info("app grid (%d apps, %d bytes) → %s", len(icons), len(data), "shown" if ok else "failed")
