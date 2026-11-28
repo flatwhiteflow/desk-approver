@@ -18,7 +18,7 @@ struct Slot {
   bool have = false;
   void (*listener)() = nullptr;
 };
-static Slot daily_slot, np_slot;
+static Slot daily_slot, np_slot, apps_slot;
 static bool fs_ok = false;
 static String date;
 
@@ -116,6 +116,8 @@ const lv_image_dsc_t *daily_image() { return daily_slot.have ? &daily_slot.dsc :
 void daily_set_listener(void (*cb)()) { daily_slot.listener = cb; }
 const lv_image_dsc_t *np_image() { return np_slot.have ? &np_slot.dsc : nullptr; }
 void np_set_listener(void (*cb)()) { np_slot.listener = cb; }
+const lv_image_dsc_t *apps_image() { return apps_slot.have ? &apps_slot.dsc : nullptr; }
+void apps_set_listener(void (*cb)()) { apps_slot.listener = cb; }
 
 static void save_daily(const uint8_t *data, size_t n) {
   if (!fs_ok) return;
@@ -143,7 +145,7 @@ bool daily_handle(const char *t, JsonObjectConst m) {
   }
   if (!strcmp(t, "img_begin")) {
     const char *slot = m["slot"] | "daily";
-    rx_slot = !strcmp(slot, "np") ? &np_slot : &daily_slot;
+    rx_slot = !strcmp(slot, "np") ? &np_slot : !strcmp(slot, "apps") ? &apps_slot : &daily_slot;
     want_size = m["size"] | 0;
     want_crc = m["crc"] | 0u;
     rx_key = m["date"] | "";

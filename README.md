@@ -5,6 +5,7 @@ A four-inch ESP32 touchscreen that sits next to your Mac and:
 - **approves your coding agents.** Permission requests from Claude Code and opencode show up as a card. Tap Allow or Deny.
 - **shows what they're doing.** A sessions list, and per session: your prompt, the last steps and the latest reply.
 - **shows your speaker notes** while you present Google Slides, with Back and Next buttons that move the slideshow.
+- **switches Mac apps.** A launcher tab with your apps' real icons, running dots and Dock badges. Tap to bring one to the front.
 - **rests on a face** when nothing needs you: an analog clock, a month calendar, a daily picture, or Spotify's Now Playing with the real album art.
 
 It was built in one evening with [Claude Code](https://claude.com/claude-code) on a cheap AliExpress board. The story, with photos, is on [fabiopetriccione.com](https://fabiopetriccione.com/desk-screen.html).
@@ -117,6 +118,7 @@ Set these when running `install.sh`, for example `DESK_DAILY_MANIFEST=… host/i
 | `DESK_BAUD` | `460800` | Must match `Serial.begin` in `firmware/src/main.cpp` |
 | `DESK_SOCK` | `~/.desk-approver.sock` | Socket the hooks use |
 | `DESK_WINDOW` | `52` | Seconds a hook waits for a tap |
+| `DESK_APPS_CONFIG` | `~/.config/desk-approver/apps.json` | App launcher list (`{"apps": ["com.anthropic.claudefordesktop", …]}`) |
 
 The picture face expects 1672 × 941 "card" images (illustration on top, caption strip below). It lays them out again for the square screen without cropping. Any other image is shown whole, fitted on cream.
 
@@ -125,6 +127,7 @@ The picture face expects 1672 × 941 "card" images (illustration on top, caption
 - **Faces:** swipe left or right to switch between clock, calendar, picture and music. Your choice is remembered.
 - **Sessions:** tap the face to open them. Tap a session to read it. Pull down from the top (or tap the grey handle) to lock back to the face. Locked, only approval cards interrupt, and waiting sessions turn the corner dot amber.
 - **Presenter:** start a slideshow in Google Slides and the screen switches to your notes, slide number and a timer (tap the timer to reset it). Back and Next move the slides. From the sessions list, swipe left to reach it any time. When the slideshow ends, the screen goes back to your face.
+- **Apps:** swipe left from the presenter. Tap an icon to bring that app to the front (or open it). Choose the apps in `~/.config/desk-approver/apps.json` by bundle ID, up to nine. Apps that aren't installed are skipped. A dot means running, and a red badge mirrors the Dock.
 - **Music:** tap the buttons to play, pause, skip or go back. Drag the bars to seek or change the volume. Long-press to switch between the blurred and the glass style.
 - At night (22:00–07:00) the face dims to 25 %.
 

@@ -7,6 +7,7 @@
 #include "display.h"
 #include "face.h"
 #include "pres.h"
+#include "apps.h"
 #include "touch.h"
 
 // ---- palette ----
@@ -40,7 +41,7 @@ static uint32_t card_shown_ms = 0, last_activity_ms = 0;
 static bool dimmed = false;
 static String open_id;
 
-static lv_obj_t *scr_list, *scr_detail, *scr_face, *scr_pres;
+static lv_obj_t *scr_list, *scr_detail, *scr_face, *scr_pres, *scr_apps;
 static bool any_waiting = false;
 static bool locked = false;  // pulled down to the face: only approval cards interrupt
 static uint32_t screen_ms = 0;
@@ -140,8 +141,11 @@ static void on_pull_down(lv_event_t *) {
   lv_dir_t dir = lv_indev_get_gesture_dir(lv_indev_active());
   lv_obj_t *cur = lv_screen_active();
   if (dir == LV_DIR_BOTTOM) lock_now(nullptr);
-  else if (dir == LV_DIR_LEFT && cur == scr_list) go(scr_pres);   // apps sit side by side:
-  else if (dir == LV_DIR_RIGHT && cur == scr_pres) go(scr_list);  // sessions ⇄ presenter
+  // the apps sit side by side: sessions ⇄ presenter ⇄ app launcher
+  else if (dir == LV_DIR_LEFT && cur == scr_list) go(scr_pres);
+  else if (dir == LV_DIR_RIGHT && cur == scr_pres) go(scr_list);
+  else if (dir == LV_DIR_LEFT && cur == scr_pres) go(scr_apps);
+  else if (dir == LV_DIR_RIGHT && cur == scr_apps) go(scr_pres);
 }
 
 static void on_pres_change(bool active) {
@@ -591,6 +595,8 @@ void ui_init(decision_cb_t on_dec, open_cb_t on_open) {
   add_handle(scr_detail);
   scr_pres = pres_build();
   add_handle(scr_pres);
+  scr_apps = apps_build();
+  add_handle(scr_apps);
   pres_set_listener(on_pres_change);
   scr_face = face_init(on_face_tap);
   screen_ms = millis();

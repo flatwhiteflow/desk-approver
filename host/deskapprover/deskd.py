@@ -23,6 +23,7 @@ class Hub:
         self.daily = None  # DailySync, set in main()
         self.spotify = None  # SpotifyController, set in main()
         self.transfer = None  # shared picture Transfer, set in main()
+        self.apps = None  # AppsController, set in main()
         self.slides_writer = None  # Chrome Slides bridge (native-messaging host), if connected
         self.pres: dict = {"t": "pres", "active": False}
 
@@ -50,6 +51,9 @@ class Hub:
             target = self.transfer or self.daily  # the shared Transfer's inbox
             if target:
                 target.on_board(msg)
+        elif t == "app_open":
+            if self.apps:
+                self.apps.on_board(msg)
         elif t == "pres_cmd":
             if msg.get("cmd") in ("next", "prev") and self.slides_writer:
                 self.slides_writer.write(encode({"cmd": msg["cmd"]}))
@@ -82,6 +86,8 @@ class Hub:
         self.send_time()
         if self.pres.get("active"):
             self.send_to_board(self.pres)
+        if self.apps:
+            self.apps.board_up()
         if self.spotify:
             self.spotify.board_up()
             self.send_to_board({"t": "np_query"})  # board answers with np_style
@@ -199,6 +205,8 @@ async def main():
     if MANIFEST:
         hub.daily = DailySync(hub.send_to_board, transfer=transfer)
     hub.spotify = SpotifyController(hub.send_to_board, push=transfer.push)
+    from .apps import AppsController
+    hub.apps = AppsController(hub.send_to_board, push=transfer.push)
     link.start()
     server = await serve(hub)
 
@@ -225,7 +233,17 @@ async def main():
 
     asyncio.create_task(tidy())
     asyncio.create_task(daily_loop())
+    async def apps_loop():  # app launcher: running dots and Dock badges, every 2 s
+        while True:
+            await asyncio.sleep(2)
+            if hub.broker.connected:
+                try:
+                    await hub.apps.poll()
+                except Exception as e:
+                    log.info("apps poll failed: %s", e)
+
     asyncio.create_task(music_loop())
+    asyncio.create_task(apps_loop())
     async with server:
         await server.serve_forever()
 

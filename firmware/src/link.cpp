@@ -3,6 +3,7 @@
 #include "daily.h"
 #include "music.h"
 #include "pres.h"
+#include "apps.h"
 #include "ui.h"
 
 static const size_t MAX_LINE = 4096;
@@ -53,6 +54,7 @@ static void dispatch(const char *line) {
   if (daily_handle(t, doc.as<JsonObjectConst>())) return;
   if (music_handle(t, doc.as<JsonObjectConst>())) return;
   if (pres_handle(t, doc.as<JsonObjectConst>())) return;
+  if (apps_handle(t, doc.as<JsonObjectConst>())) return;
   if (!strcmp(t, "ping")) {
     JsonDocument p;
     p["t"] = "pong";
