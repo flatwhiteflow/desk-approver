@@ -27,10 +27,14 @@ FONT = Path(__file__).resolve().parents[2] / "firmware" / "assets" / "fonts" / "
 W, MAX_APPS = 480, 9
 
 
-def load_entries(path: Path = CONFIG) -> list[tuple[str, str | None]]:
-    """Each entry is a bundle ID, or {"id": bundle ID, "icon": "/path/to/icon.icns or .png"}."""
+def load_entries(path: Path = CONFIG) -> list[tuple[str, str | None]] | None:
+    """None means "mirror the Dock" (the default, {"source": "dock"}). A custom list is
+    {"apps": [bundle ID, or {"id": bundle ID, "icon": "/path/to/icon.icns or .png"}, ...]}."""
     try:
-        apps = json.loads(path.read_text())["apps"]
+        cfg = json.loads(path.read_text())
+        if cfg.get("source") == "dock" or "apps" not in cfg:
+            return None
+        apps = cfg["apps"]
         if not isinstance(apps, list):
             raise TypeError
         out = []
@@ -43,14 +47,42 @@ def load_entries(path: Path = CONFIG) -> list[tuple[str, str | None]]:
         return out
     except FileNotFoundError:
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps({"apps": DEFAULT_APPS}, indent=2) + "\n")
-    except (ValueError, KeyError, TypeError):
-        log.warning("apps config unreadable, using defaults: %s", path)
-    return [(a, None) for a in DEFAULT_APPS]
+        path.write_text(json.dumps({"source": "dock"}) + "\n")
+    except (ValueError, KeyError, TypeError, AttributeError):
+        log.warning("apps config unreadable, mirroring the Dock: %s", path)
+    return None
 
 
-def load_config(path: Path = CONFIG) -> list[str]:
-    return [bid for bid, _ in load_entries(path)]
+def load_config(path: Path = CONFIG) -> list[str] | None:
+    entries = load_entries(path)
+    return None if entries is None else [bid for bid, _ in entries]
+
+
+def pinned_from_dock_plist(raw: bytes) -> list[str]:
+    try:
+        d = plistlib.loads(raw)
+    except Exception:
+        return []
+    out = []
+    for tile in d.get("persistent-apps", []) or []:
+        bid = (tile.get("tile-data") or {}).get("bundle-identifier")
+        if isinstance(bid, str) and bid:
+            out.append(bid)
+    return out
+
+
+def dock_order(pinned: list[str], running: list[str]) -> list[str]:
+    """Like the Dock: Finder, pinned apps in order, then running apps that aren't pinned.
+    Capped at 9; running-only apps are the first to go."""
+    out = ["com.apple.finder"]
+    for b in pinned:
+        if b not in out:
+            out.append(b)
+    for b in running:
+        if b not in out:
+            out.append(b)
+    keep = out[: max(MAX_APPS, 1)]
+    return keep
 
 
 def grid(n: int) -> dict:
@@ -122,7 +154,11 @@ function run(argv) {
 RUNNING_JXA = '''
 ObjC.import("AppKit");
 var r = $.NSWorkspace.sharedWorkspace.runningApplications, out = [];
-for (var i = 0; i < r.count; i++) { var b = r.objectAtIndex(i).bundleIdentifier; if (b && !b.isNil()) out.push(b.js); }
+for (var i = 0; i < r.count; i++) {
+  var a = r.objectAtIndex(i), b = a.bundleIdentifier;
+  // activationPolicy 0 = "regular": the apps that appear in the Dock
+  if (b && !b.isNil()) out.push(b.js + " " + a.activationPolicy);
+}
 out.join("\\n");
 '''
 
@@ -171,8 +207,21 @@ class Mac:
             im.load()
             return im
 
+    def _running(self) -> list[tuple[str, int]]:
+        out = []
+        for line in _run(["osascript", "-l", "JavaScript", "-e", RUNNING_JXA]).splitlines():
+            parts = line.rsplit(" ", 1)
+            if len(parts) == 2 and parts[1].isdigit():
+                out.append((parts[0], int(parts[1])))
+        return out
+
+    def dock(self) -> list[str]:
+        raw = subprocess.run(["defaults", "export", "com.apple.dock", "-"], capture_output=True, timeout=5).stdout
+        regular = [b for b, policy in self._running() if policy == 0]
+        return dock_order(pinned_from_dock_plist(raw), regular)
+
     def status(self, bids: list[str]) -> dict:
-        running = set(_run(["osascript", "-l", "JavaScript", "-e", RUNNING_JXA]).split())
+        running = {b for b, _ in self._running()}
         out = {}
         for b in bids:
             badge = ""
@@ -211,8 +260,11 @@ class AppsController:
             asyncio.get_running_loop().run_in_executor(None, self.mac.open, self.apps[i])
 
     async def poll(self) -> None:
+        entries = load_entries(self.config)
+        if entries is None:
+            entries = [(b, None) for b in await asyncio.to_thread(self.mac.dock)]
         found = []
-        for bid, icon in load_entries(self.config):
+        for bid, icon in entries:
             hit = await asyncio.to_thread(self.mac.find, bid)
             if hit:
                 found.append((bid, *hit, icon))

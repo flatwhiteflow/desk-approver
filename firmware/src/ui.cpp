@@ -45,7 +45,7 @@ static lv_obj_t *scr_list, *scr_detail, *scr_face, *scr_pres, *scr_apps;
 static bool any_waiting = false;
 static bool locked = false;  // pulled down to the face: only approval cards interrupt
 static uint32_t screen_ms = 0;
-static const uint32_t BACK_TO_FACE_MS = 20000;
+static const uint32_t BACK_TO_FACE_MS = 60000;  // back to the face after 1 min idle
 static uint8_t bl_level = 100;
 static lv_obj_t *list, *empty_box, *pill, *pill_lbl, *conn_dot, *banner;
 static lv_obj_t *d_logo, *d_project, *d_state, *d_body, *d_prompt_box, *d_prompt, *d_steps, *d_reply_cap, *d_reply;

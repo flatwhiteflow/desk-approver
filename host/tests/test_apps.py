@@ -24,14 +24,45 @@ def test_parse_badge():
     assert parse_badge("") == ""
 
 
-def test_config_default_created(tmp_path):
+def test_config_default_is_dock(tmp_path):
+    from deskapprover.apps import load_entries
     p = tmp_path / "apps.json"
-    assert load_config(p) == DEFAULT_APPS
-    assert json.loads(p.read_text())["apps"] == DEFAULT_APPS
+    assert load_entries(p) is None  # missing → mirror the Dock, and write that default
+    assert json.loads(p.read_text()) == {"source": "dock"}
     p.write_text(json.dumps({"apps": ["a.b.c"]}))
     assert load_config(p) == ["a.b.c"]
     p.write_text("not json")
-    assert load_config(p) == DEFAULT_APPS
+    assert load_entries(p) is None
+
+
+def test_dock_order_pinned_then_running_capped():
+    from deskapprover.apps import dock_order
+    pinned = ["app.zen-browser.zen", "com.openai.codex", "ai.opencode.desktop"]
+    running = ["com.anthropic.claudefordesktop", "app.zen-browser.zen", "com.apple.finder"]
+    assert dock_order(pinned, running) == ["com.apple.finder", "app.zen-browser.zen", "com.openai.codex",
+                                           "ai.opencode.desktop", "com.anthropic.claudefordesktop"]
+    many = [f"p.{i}" for i in range(7)]
+    out = dock_order(many, ["r.1", "r.2", "r.3"])
+    assert len(out) == 9 and out[-1] == "r.1"  # pinned win, running-only dropped first
+
+
+def test_parse_dock_plist():
+    import plistlib
+    from deskapprover.apps import pinned_from_dock_plist
+    raw = plistlib.dumps({"persistent-apps": [
+        {"tile-data": {"bundle-identifier": "app.zen-browser.zen"}},
+        {"tile-data": {"file-label": "no id"}},
+        {"tile-data": {"bundle-identifier": "com.openai.codex"}}]})
+    assert pinned_from_dock_plist(raw) == ["app.zen-browser.zen", "com.openai.codex"]
+    assert pinned_from_dock_plist(b"garbage") == []
+
+
+async def test_dock_mode_uses_mac_dock(tmp_path):
+    c, sent, pushed, mac = make(tmp_path)
+    c.config.write_text(json.dumps({"source": "dock"}))
+    mac.dock_ids = ["com.anthropic.claudefordesktop", "ai.opencode.desktop"]
+    await c.poll()
+    assert c.apps == ["com.anthropic.claudefordesktop", "ai.opencode.desktop"]
 
 
 def test_render_grid_size_and_icons():
@@ -49,6 +80,7 @@ class FakeMac:
         self.running = {"com.anthropic.claudefordesktop"}
         self.badges = {"com.anthropic.claudefordesktop": "2"}
         self.icon_calls = []
+        self.dock_ids = []
 
     def find(self, bid):
         return None if bid == "com.tinyspeck.slackmacgap" else (bid.split(".")[-1].title(), f"/Applications/{bid}.app")
@@ -56,6 +88,9 @@ class FakeMac:
     def icon(self, path, override=None):
         self.icon_calls.append((path, override))
         return Image.new("RGBA", (256, 256), (200, 200, 200, 255))
+
+    def dock(self):
+        return self.dock_ids
 
     def status(self, bids):
         return {b: {"running": b in self.running, "badge": self.badges.get(b, "")} for b in bids}
